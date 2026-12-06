@@ -14,4 +14,4 @@ workflows/*/lists/d3d_*
 workflows/*/reference/d3d_*
 
 # Jupyter Notebook checkpoints
-.ipynb_checkpoints
+.ipynb_checkpoints/
