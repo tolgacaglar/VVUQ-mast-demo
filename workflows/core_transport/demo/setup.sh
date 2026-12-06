@@ -1,18 +1,20 @@
 #!/bin/bash
-# Install everything the workflow needs, once per machine or container: Julia (juliaup), the FUSE registry, the
-# core_transport environment (FUSE and its packages, precompiled) and the python packages of the MAST fetch and the
-# notebook. Rerunning is safe: every step skips what is there.
+# Install everything the workflow needs: Julia (juliaup), the FUSE registry, the core_transport environment (FUSE and
+# its packages, precompiled) and the python packages of the MAST fetch and the notebook. Everything goes to the
+# persistent volume (env.sh). Rerunning is safe: every step skips what is there; after a restart of the container it
+# only restores the notebook packages, if the image lacks them.
 #
 # The install of FUSE takes long, so it runs in the background with a log, like the other scripts:
-#   bash setup.sh                 # log in ~/vvuq_setup.log
+#   bash setup.sh                 # log in $PERSIST/logs/setup.log
 #   FOREGROUND=1 bash setup.sh    # wait and print the output
-#
-# Julia and its packages go to ~/.juliaup and ~/.julia: keep them on a persistent volume.
 set -euo pipefail
-self=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/setup.sh
-WORKFLOW_DIR=$(cd "$(dirname "$self")/.." && pwd)
-LOG=${SETUP_LOG:-$HOME/vvuq_setup.log}
-pidfile=$HOME/.vvuq_setup.pid
+here=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)
+self=$here/setup.sh
+WORKFLOW_DIR=$(cd "$here/.." && pwd)
+source "$here/env.sh"
+mkdir -p "$PERSIST/logs"
+LOG=$PERSIST/logs/setup.log
+pidfile=$PERSIST/logs/setup.pid
 
 if [ "${FOREGROUND:-0}" != 1 ]; then
     if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
@@ -21,19 +23,20 @@ if [ "${FOREGROUND:-0}" != 1 ]; then
     fi
     FOREGROUND=1 nohup bash "$self" > "$LOG" 2>&1 &
     echo $! > "$pidfile"
-    echo "### setup started in the background (pid $!); progress: tail $LOG"
+    echo "### setup started in the background (pid $!); progress: tail -f $LOG"
     exit 0
 fi
 
-echo "### 1/4 Julia"
-command -v julia >/dev/null || export PATH="$HOME/.juliaup/bin:$PATH"
-if ! command -v julia >/dev/null; then
-    curl -fsSL https://install.julialang.org | sh -s -- -y --default-channel 1.11   # official installer
-    export PATH="$HOME/.juliaup/bin:$PATH"
+echo "### 1/4 Julia in $PERSIST/juliaup"
+if [ ! -x "$PERSIST/juliaup/bin/julia" ]; then
+    # official installer (juliaup); --path puts it on the persistent volume instead of ~/.juliaup. No change to
+    # ~/.bashrc (env.sh sets the PATH) and no self-update, so that the versions stay as installed.
+    curl -fsSL https://install.julialang.org | sh -s -- --yes --default-channel 1.11 --path "$PERSIST/juliaup" \
+        --add-to-path=no --background-selfupdate=0 --startup-selfupdate=0
 fi
 julia --version
 
-echo "### 2/4 registries (FUSE is in FuseRegistry, not in General)"
+echo "### 2/4 registries in $JULIA_DEPOT_PATH (FUSE is in FuseRegistry, not in General)"
 julia --startup-file=no -e '
     using Pkg
     have = [r.name for r in Pkg.Registry.reachable_registries()]
@@ -46,15 +49,15 @@ cd "$WORKFLOW_DIR"
 julia --project=. --startup-file=no -e 'using Pkg; Pkg.develop(path="../.."); Pkg.instantiate(); Pkg.precompile()'
 julia --project=. --startup-file=no -e 'using FUSE, VVUQ; println("FUSE ", pkgversion(FUSE), ", VVUQ ", pkgversion(VVUQ))'
 
-echo "### 4/4 python packages (MAST fetch: numpy xarray zarr s3fs; notebook: pandas matplotlib jupyter)"
-missing=()
-for p in numpy xarray zarr s3fs pandas matplotlib jupyter; do
-    python -c "import $p" 2>/dev/null || missing+=("$p")
-done
-if [ ${#missing[@]} -gt 0 ]; then
-    python -m pip install "${missing[@]}"
+echo "### 4/4 python"
+# MAST fetch: its own environment on the persistent volume
+if [ ! -x "$VVUQ_MAST_PYTHON" ]; then
+    python -m venv "$PERSIST/python_env"
 fi
-echo "python: $(python --version)"
+"$VVUQ_MAST_PYTHON" -c "import numpy, xarray, zarr, s3fs" 2>/dev/null || "$VVUQ_MAST_PYTHON" -m pip install numpy xarray zarr s3fs
+# notebook: the packages of the Jupyter kernel (already in most Jupyter images)
+python -c "import pandas, matplotlib" 2>/dev/null || python -m pip install pandas matplotlib
+echo "python of the fetch: $("$VVUQ_MAST_PYTHON" --version), of the notebook: $(python --version)"
 
 rm -f "$pidfile"
 echo "### setup finished"

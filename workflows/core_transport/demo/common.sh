@@ -1,12 +1,13 @@
 #!/bin/bash
 # Settings shared by run.sh, uq.sh, analyze.sh and status.sh. Every value can be set from outside, for example
-#   WORK=~/WORK_MAST_DEMO N_WORKERS=16 bash run.sh
+#   WORK=/home/jovyan/work/_User-Persistent-Storage_CephBlock_/WORK_MAST_DEMO N_WORKERS=16 bash run.sh
 set -euo pipefail
 
 DEMO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)
 WORKFLOW_DIR=$(cd "$DEMO_DIR/.." && pwd)                         # workflows/core_transport
+source "$DEMO_DIR/env.sh"                                         # PERSIST, Julia and python locations
 
-WORK=${WORK:-$HOME/WORK_MAST}                                     # --workdir: keep it on a persistent volume
+WORK=${WORK:-$PERSIST/WORK_MAST}                                  # --workdir
 LIST=${LIST:-lists/mast_100.txt}
 REFERENCE=${REFERENCE:-reference/mast_reference_metrics.csv}
 N_WORKERS=${N_WORKERS:-24}                                        # worker processes of the run and uq stages
@@ -14,9 +15,7 @@ N_FETCH=${N_FETCH:-4}                                             # simultaneous
 ENSEMBLE=${ENSEMBLE:-0}                                           # uq stage: sampled runs per slice (0 = off, else >= 3)
 FOREGROUND=${FOREGROUND:-0}                                       # 1 = wait for the stage and print its output
 
-command -v julia >/dev/null || export PATH="$HOME/.juliaup/bin:$PATH"
-command -v julia >/dev/null || { echo "ERROR: julia not found; run setup_julia_fuse.sh first" >&2; exit 1; }
-export OPENBLAS_NUM_THREADS=1
+command -v julia >/dev/null || { echo "ERROR: julia not found; run setup.sh first" >&2; exit 1; }
 mkdir -p "$WORK/logs"
 
 # launch NAME ARGS...: run.jl with ARGS, in the background with a log in $WORK/logs (or in the foreground with

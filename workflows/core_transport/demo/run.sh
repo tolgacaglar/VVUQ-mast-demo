@@ -3,7 +3,7 @@
 # Rerunning is safe: fetch and prepare skip what is there, and --resume makes run skip the slices already done.
 #
 #   bash run.sh                                  # the full list, in the background
-#   WORK=~/WORK_MAST_DEMO bash run.sh --shots 23394,23600     # a small run on two shots
+#   WORK=/home/jovyan/work/_User-Persistent-Storage_CephBlock_/WORK_MAST_DEMO bash run.sh --shots 23394,23600     # a small run on two shots
 #
 # Further arguments go to run.jl. Settings: see common.sh.
 source "$(dirname "${BASH_SOURCE[0]:-$0}")/common.sh"
