@@ -1,9 +1,9 @@
 # MAST core transport demo
 
 Scripts and a notebook that run the [core transport workflow](../README.md) on the 100 MAST time slices of
-`lists/mast_100.txt` and show the results. The slow steps run from the scripts in this folder, ahead of time; the
-notebook `mast_demo.ipynb` shows the commands, the time each stage took and the results, and can also run a two-slice
-version live.
+`lists/mast_100.txt` and show the results. The steps below run from the scripts in this folder, ahead of time; the
+notebook `mast_demo.ipynb` then reads the work folder and shows the time each stage took, the results and the run
+manifest. It runs no stage itself.
 
 MAST data is public (FAIR MAST archive). Nothing here needs credentials.
 
@@ -21,7 +21,6 @@ $PERSIST/
 ├── python_env/                 python of the MAST fetch
 ├── logs/setup.log              log of setup.sh
 ├── WORK_MAST/                  the full run: raw data, prepared inputs, results, analysis, manifests, logs/
-└── WORK_MAST_LIVE_<time>/      one per live demo in the notebook
 ```
 
 ## What it needs
@@ -95,12 +94,9 @@ jupyter lab --no-browser --ip 0.0.0.0 --port 8888
 ```
 
 Open `mast_demo.ipynb` and run it from top to bottom (the container needs the port published, for example
-`-p 8888:8888`). Start Jupyter from this folder, or open the notebook from it: the notebook finds the scripts through
-the current folder.
-
-The cells that run a stage only print their command, unless `RUN_LIVE=1` is set; section 2 runs the two-slice live
-demo. Run it once beforehand to know how long it takes, and check that the archive is reachable from the network you
-present on.
+`-p 8888:8888`). It reads `$PERSIST/WORK_MAST`; it needs only python with pandas and matplotlib (`setup.sh` installs
+them when the image lacks them), not Julia. After a restart of the container nothing has to be run again: the results
+are on the persistent volume.
 
 For a copy that opens without Jupyter: `jupyter nbconvert --to html --execute mast_demo.ipynb`.
 
