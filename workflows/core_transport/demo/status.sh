@@ -1,0 +1,31 @@
+#!/bin/bash
+# Progress of the work folder: whether a stage is running, how far each stage got, and the end of the latest log.
+#
+#   bash status.sh
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/common.sh"
+count() { find "$@" 2>/dev/null | wc -l | tr -d ' '; }
+
+n_list=$(grep -c '^MAST' "$WORKFLOW_DIR/$LIST" || true)
+pidfile=$WORK/logs/running.pid
+if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+    echo "running: pid $(cat "$pidfile"), $(pgrep -c julia || true) julia process(es), $(pgrep -fc build_mast_raw || true) fetch(es)"
+else
+    echo "running: nothing"
+fi
+echo "work folder: $WORK ($n_list slices listed)"
+echo "  fetched:   $(count "$WORK/raw" -name 'mast_raw_*.json')"
+echo "  prepared:  $(count "$WORK/db/fuse_prepared_inputs" -name 'ods_*.json')"
+echo "  failed:    $(grep -l FAILED "$WORK"/status/*.txt 2>/dev/null | wc -l | tr -d ' ') (fetch and prepare; see $WORK/status/)"
+for d in "$WORK"/results/*/; do
+    [ -d "$d" ] && echo "  run   $(basename "$d"): $(count "$d" -name 'result_dd_*.json') slice x model results"
+done
+for d in "$WORK"/uq/*/*/; do
+    [ -d "$d" ] && echo "  uq    $(basename "$(dirname "$d")")/$(basename "$d"): $(count "$d" -name '*.json') slices"
+done
+for d in "$WORK"/analysis/*/; do
+    [ -f "$d/metrics.json" ] && echo "  analysis: $d (metrics.json from $(date -r "$d/metrics.json" '+%F %T'))"
+done
+latest=$(ls -t "$WORK"/logs/*_2*.log 2>/dev/null | head -1 || true)
+if [ -n "$latest" ]; then
+    echo; echo "--- end of $latest"; tail -n "${LINES_SHOWN:-8}" "$latest"
+fi

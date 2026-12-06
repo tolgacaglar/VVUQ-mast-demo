@@ -1,0 +1,10 @@
+#!/bin/bash
+# Fetch the MAST data, prepare the FUSE inputs and flux-match every slice with every model (stages fetch, prepare, run).
+# Rerunning is safe: fetch and prepare skip what is there, and --resume makes run skip the slices already done.
+#
+#   bash run.sh                                  # the full list, in the background
+#   WORK=~/WORK_MAST_DEMO bash run.sh --shots 23394,23600     # a small run on two shots
+#
+# Further arguments go to run.jl. Settings: see common.sh.
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/common.sh"
+launch run --stage fetch,prepare,run --resume --n_workers "$N_WORKERS" --n_fetch "$N_FETCH" "$@"
