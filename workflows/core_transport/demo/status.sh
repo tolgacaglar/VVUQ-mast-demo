@@ -25,7 +25,8 @@ done
 for d in "$WORK"/analysis/*/; do
     [ -f "$d/metrics.json" ] && echo "  analysis: $d (metrics.json from $(date -r "$d/metrics.json" '+%F %T'))"
 done
-latest=$(ls -t "$WORK"/logs/*_2*.log 2>/dev/null | head -1 || true)
+# logs of run.sh, uq.sh and analyze.sh (the fetch stage writes one log per slice into the same folder)
+latest=$(ls -t "$WORK"/logs/{run,uq,analyze}_20[0-9][0-9][0-9][0-9][0-9][0-9]_*.log 2>/dev/null | head -1 || true)
 if [ -n "$latest" ]; then
     echo; echo "--- end of $latest"; tail -n "${LINES_SHOWN:-8}" "$latest"
 fi
