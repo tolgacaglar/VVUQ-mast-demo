@@ -1,8 +1,8 @@
 #!/bin/bash
 # Install everything the workflow needs: Julia (juliaup), the FUSE registry, the core_transport environment (FUSE and
-# its packages, precompiled) and the python packages of the MAST fetch and the notebook. Everything goes to the
-# persistent volume (env.sh). Rerunning is safe: every step skips what is there; after a restart of the container it
-# only restores the notebook packages, if the image lacks them.
+# its packages, precompiled) and the python packages of the MAST fetch and the notebook. Julia and FUSE go to the
+# persistent volume (env.sh); the python packages go to the python of the container. Rerunning is safe: every step
+# skips what is there; after a restart of the container it only restores the python packages, if the image lacks them.
 #
 # The install of FUSE takes long, so it runs in the background with a log, like the other scripts:
 #   bash setup.sh                 # log in $PERSIST/logs/setup.log
@@ -50,10 +50,7 @@ julia --project=. --startup-file=no -e 'using Pkg; Pkg.develop(path="../.."); Pk
 julia --project=. --startup-file=no -e 'using FUSE, VVUQ; println("FUSE ", pkgversion(FUSE), ", VVUQ ", pkgversion(VVUQ))'
 
 echo "### 4/4 python"
-# MAST fetch: its own environment on the persistent volume
-if [ ! -x "$VVUQ_MAST_PYTHON" ]; then
-    python -m venv "$PERSIST/python_env"
-fi
+# MAST fetch: the python of the container (env.sh), not the persistent volume
 "$VVUQ_MAST_PYTHON" -c "import numpy, xarray, zarr, s3fs" 2>/dev/null || "$VVUQ_MAST_PYTHON" -m pip install numpy xarray zarr s3fs
 # notebook: the packages of the Jupyter kernel (already in most Jupyter images)
 python -c "import pandas, matplotlib" 2>/dev/null || python -m pip install pandas matplotlib

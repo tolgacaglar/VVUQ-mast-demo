@@ -11,21 +11,23 @@ MAST data is public (FAIR MAST archive). Nothing here needs credentials.
 
 Everything lives on the persistent volume, so that it survives a restart of the container. The location is set once, in
 [`env.sh`](env.sh): `PERSIST=/home/jovyan/work/_User-Persistent-Storage_CephBlock_` (override it with
-`PERSIST=... bash <script>`).
+`PERSIST=... bash <script>`). The one exception is the python packages of the MAST fetch (numpy, xarray, zarr,
+s3fs): they go to the python of the container, because they are many thousands of small files, slow to write and
+to delete on the persistent volume. After a restart `bash setup.sh` reinstalls them in about a minute; they are
+needed only to fetch slices that are not yet in `WORK_MAST/raw/`.
 
 ```
 $PERSIST/
 ├── VVUQ-mast-demo/             this repository (clone it here)
 ├── juliaup/                    Julia
 ├── julia_depot/                registries, FUSE and its packages, precompiled code, downloaded model files
-├── python_env/                 python of the MAST fetch
 ├── logs/setup.log              log of setup.sh
 ├── WORK_MAST/                  the full run: raw data, prepared inputs, results, analysis, manifests, logs/
 ```
 
 ## What it needs
 
-- A Linux container with `bash`, `curl`, `git`, `python` (3, with `venv` and `pip`) and a Jupyter installation, and
+- A Linux container with `bash`, `curl`, `git`, `python` (3, with `pip`) and a Jupyter installation, and
   access to the internet (Julia, the Julia registries and packages, the FAIR MAST archive).
 - Julia 1.11 or newer and FUSE 1.2 or newer; `setup.sh` installs them.
 - 32 CPUs and 128 GB of memory: a full run with the default 24 workers used about 80 GB. The `run` and `uq` stages
@@ -51,8 +53,9 @@ tail -f /home/jovyan/work/_User-Persistent-Storage_CephBlock_/logs/setup.log    
 ```
 
 Installs Julia (juliaup), adds the FUSE registry (FUSE is not in the General registry), installs and precompiles the
-workflow environment, checks that `using FUSE, VVUQ` loads, and creates the python environment of the MAST fetch. The
-FUSE install is the slowest step of the whole demo. Rerunning is safe: every step skips what is there.
+workflow environment, checks that `using FUSE, VVUQ` loads, and installs the python packages of the MAST fetch into
+the python of the container. The FUSE install is the slowest step of the whole demo. Rerunning is safe: every step
+skips what is there, so after a restart of the container it only reinstalls the python packages.
 
 ### 2. Fetch, prepare and flux-match: `run.sh`
 
@@ -125,6 +128,8 @@ A small test on two slices, in a separate work folder:
 - A fetch or prepare that failed leaves a line with `FAILED` in `WORK_MAST/status/`.
 - If the container ran out of memory or was killed during `run` or `uq`, lower `N_WORKERS` and rerun.
 - `running: nothing` while a stage should be running means it has stopped: read the end of its log.
+- `run.sh` warns that python lacks numpy, xarray, zarr or s3fs: the container was restarted since the last setup.
+  Run `bash setup.sh` (about a minute) before fetching new slices.
 - `julia: command not found` in a new shell: the scripts load `env.sh` themselves; in your own shell run
   `source env.sh`.
 
@@ -132,7 +137,7 @@ A small test on two slices, in a separate work folder:
 
 | File | Content |
 |---|---|
-| `env.sh` | locations on the persistent volume, Julia and python paths |
+| `env.sh` | locations on the persistent volume, Julia paths, python of the fetch |
 | `common.sh` | settings and the background launcher shared by the scripts |
 | `setup.sh` | installation |
 | `run.sh`, `uq.sh`, `analyze.sh` | the stages |

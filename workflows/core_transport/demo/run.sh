@@ -7,4 +7,7 @@
 #
 # Further arguments go to run.jl. Settings: see common.sh.
 source "$(dirname "${BASH_SOURCE[0]:-$0}")/common.sh"
+# the fetch needs these python packages; after a restart of the container they are gone until setup.sh runs again
+$VVUQ_MAST_PYTHON -c "import numpy, xarray, zarr, s3fs" 2>/dev/null ||
+    echo "WARNING: $VVUQ_MAST_PYTHON lacks numpy, xarray, zarr or s3fs: slices not yet fetched will fail; run: bash setup.sh" >&2
 launch run --stage fetch,prepare,run --resume --n_workers "$N_WORKERS" --n_fetch "$N_FETCH" "$@"
