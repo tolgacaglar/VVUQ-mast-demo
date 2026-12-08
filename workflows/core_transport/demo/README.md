@@ -43,7 +43,8 @@ cd /home/jovyan/work/_User-Persistent-Storage_CephBlock_/VVUQ-mast-demo/workflow
 ```
 
 Each script starts its stage in the background and writes a log; `bash status.sh` shows the progress. A stage refuses
-to start while another one is running in the same work folder, so wait for `running: nothing` between steps.
+to start while another one is running in the same work folder, or while `setup.sh` is running, so wait for
+`running: nothing` (and no `setup:` line) between steps.
 
 ### 1. Setup (once)
 
@@ -51,6 +52,9 @@ to start while another one is running in the same work folder, so wait for `runn
 bash setup.sh
 tail -f /home/jovyan/work/_User-Persistent-Storage_CephBlock_/logs/setup.log     # until "### setup finished"
 ```
+
+`bash status.sh` also shows it: which of the 4 steps setup is on while it runs, and the step where it stopped if it
+failed. `STOP=1 bash setup.sh` stops it.
 
 Installs Julia (juliaup), adds the FUSE registry (FUSE is not in the General registry), installs and precompiles the
 workflow environment, checks that `using FUSE, VVUQ` loads, and installs the python packages of the MAST fetch into
@@ -64,9 +68,9 @@ bash run.sh
 bash status.sh
 ```
 
-Stages `fetch` (download of each slice from the archive; the slowest part is the network), `prepare` (profile fits and
-FUSE inputs) and `run` (flux match of every slice with every model). The first run also downloads the surrogate models
-of the neoclassical transport, once.
+Stages `fetch` (download of each slice from the archive, 24 at a time, set by `N_FETCH`; the slowest part is the
+network), `prepare` (profile fits and FUSE inputs) and `run` (flux match of every slice with every model). The first
+run also downloads the surrogate models of the neoclassical transport, once.
 
 ### 3. Uncertainty propagation: `uq.sh`
 
@@ -110,7 +114,7 @@ Set them in front of a script, for example `N_WORKERS=12 bash run.sh`. Any furth
 | `N_FETCH` | 24 | simultaneous downloads |
 | `ENSEMBLE` | 0 | sampled runs per slice in `uq` (0 = off, else at least 3) |
 | `FOREGROUND` | 0 | 1 = wait for the stage and print its output |
-| `STOP` | 0 | 1 = stop the stage running in `WORK` (any of them), with all its processes, instead of starting one |
+| `STOP` | 0 | 1 = stop the stage running in `WORK` (any of them), with all its processes, instead of starting one; `STOP=1 bash setup.sh` stops a running setup |
 
 A small test on two slices, in a separate work folder:
 `WORK=/home/jovyan/work/_User-Persistent-Storage_CephBlock_/WORK_MAST_DEMO bash run.sh --shots 23394,23600`.
@@ -127,6 +131,9 @@ removes the unfinished downloads; finished results are kept, and rerunning the s
 - A fetch or prepare that failed leaves a line with `FAILED` in `WORK_MAST/status/`.
 - If the container ran out of memory or was killed during `run` or `uq`, lower `N_WORKERS` and rerun.
 - `running: nothing` while a stage should be running means it has stopped: read the end of its log.
+- `Package VVUQ ... is required but does not seem to be installed` in the log of a stage: setup has not run, or did not
+  finish, in this clone of the repository. Run `bash setup.sh` and wait for `### setup finished`.
+- `setup.sh is still running`: a stage was started during setup. Wait for `### setup finished`, then start it again.
 - `run.sh` warns that python lacks numpy, xarray, zarr or s3fs: the container was restarted since the last setup.
   Run `bash setup.sh` (about a minute) before fetching new slices.
 - `julia: command not found` in a new shell: the scripts load `env.sh` themselves; in your own shell run
@@ -140,5 +147,5 @@ removes the unfinished downloads; finished results are kept, and rerunning the s
 | `common.sh` | settings and the background launcher shared by the scripts |
 | `setup.sh` | installation |
 | `run.sh`, `uq.sh`, `analyze.sh` | the stages |
-| `status.sh` | progress of the work folder |
+| `status.sh` | progress of setup and of the work folder |
 | `mast_demo.ipynb` | the notebook |

@@ -10,6 +10,9 @@ setup_pid=$PERSIST/logs/setup.pid
 if [ -f "$setup_pid" ] && kill -0 "$(cat "$setup_pid")" 2>/dev/null; then
     echo "setup:   running (pid $(cat "$setup_pid")); $(grep '^### ' "$PERSIST/logs/setup.log" | tail -1)"
     echo "         progress: tail -f $PERSIST/logs/setup.log"
+elif [ -f "$PERSIST/logs/setup.log" ] && ! grep -q '^### setup finished' "$PERSIST/logs/setup.log"; then
+    echo "setup:   stopped before finishing, at $(grep '^### [0-9]' "$PERSIST/logs/setup.log" | tail -1 | cut -c5-)"
+    echo "         (failed or stopped; if it failed, see the first ERROR in $PERSIST/logs/setup.log); rerun: bash setup.sh"
 fi
 pidfile=$WORK/logs/running.pid
 if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
