@@ -28,9 +28,8 @@ $PERSIST/
 - A Linux container with `bash`, `curl`, `git`, `python` (3, with `venv` and `pip`) and a Jupyter installation, and
   access to the internet (Julia, the Julia registries and packages, the FAIR MAST archive).
 - Julia 1.11 or newer and FUSE 1.2 or newer; `setup.sh` installs them.
-- CPUs: the `run` and `uq` stages use `N_WORKERS` worker processes (default 24). The reference timings of the workflow
-  were measured on one 128-core node with 60 workers. The memory of one worker is not documented: watch it on the
-  first run (`free -g` or `ps -C julia -o rss`) and lower `N_WORKERS` if the container runs out of memory.
+- 32 CPUs and 128 GB of memory: a full run with the default 24 workers used about 80 GB. The `run` and `uq` stages
+  use `N_WORKERS` worker processes; with less memory, lower `N_WORKERS` (memory use: `free -g` or `ps -C julia -o rss`).
 - No GPU.
 
 ## Steps to run before the notebook
