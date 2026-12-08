@@ -6,6 +6,11 @@ source "$(dirname "${BASH_SOURCE[0]:-$0}")/common.sh"
 count() { find "$@" 2>/dev/null | wc -l | tr -d ' '; }
 
 n_list=$(grep -c '^MAST' "$WORKFLOW_DIR/$LIST" || true)
+setup_pid=$PERSIST/logs/setup.pid
+if [ -f "$setup_pid" ] && kill -0 "$(cat "$setup_pid")" 2>/dev/null; then
+    echo "setup:   running (pid $(cat "$setup_pid")); $(grep '^### ' "$PERSIST/logs/setup.log" | tail -1)"
+    echo "         progress: tail -f $PERSIST/logs/setup.log"
+fi
 pidfile=$WORK/logs/running.pid
 if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
     echo "running: pid $(cat "$pidfile"), $(pgrep -c julia || true) julia process(es), $(pgrep -fc build_mast_raw || true) fetch(es)"

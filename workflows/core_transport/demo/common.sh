@@ -14,15 +14,53 @@ N_WORKERS=${N_WORKERS:-24}                                        # worker proce
 N_FETCH=${N_FETCH:-4}                                             # simultaneous fetches
 ENSEMBLE=${ENSEMBLE:-0}                                           # uq stage: sampled runs per slice (0 = off, else >= 3)
 FOREGROUND=${FOREGROUND:-0}                                       # 1 = wait for the stage and print its output
+STOP=${STOP:-0}                                                   # 1 = stop the stage running in $WORK instead
 
-command -v julia >/dev/null || { echo "ERROR: julia not found; run setup.sh first" >&2; exit 1; }
 mkdir -p "$WORK/logs"
 
+# descendants PID: all child processes of PID, their children and so on (the Julia workers and the fetch downloads)
+descendants() {
+    local c
+    for c in $(pgrep -P "$1" || true); do echo "$c"; descendants "$c"; done
+}
+
+# stop_stage: stop the stage running in $WORK with all its processes, and remove the unfinished downloads. Finished
+# results are kept; rerunning the same script continues from them.
+stop_stage() {
+    local pidfile=$WORK/logs/running.pid pid pids i
+    if ! { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }; then
+        echo "nothing is running in $WORK"
+    else
+        pid=$(cat "$pidfile")
+        pids="$pid $(descendants "$pid")"        # collected first: once the main process is gone they are orphans
+        echo "### stopping pid $pid and $(($(echo $pids | wc -w) - 1)) child process(es)"
+        kill $pids 2>/dev/null || true
+        for i in $(seq 30); do                  # up to 30 s to exit, then forced
+            kill -0 $pids 2>/dev/null || break
+            sleep 1
+        done
+        kill -9 $pids 2>/dev/null || true
+    fi
+    rm -f "$pidfile"
+    rm -rf "$WORK"/raw/jl_*                       # unfinished downloads of the fetch stage
+    echo "### stopped; finished results are kept. Rerun the same script to continue."
+}
+
 # launch NAME ARGS...: run.jl with ARGS, in the background with a log in $WORK/logs (or in the foreground with
-# FOREGROUND=1). Refuses to start when a launch of the same work folder is still running.
+# FOREGROUND=1). Refuses to start when a launch of the same work folder is still running. With STOP=1 it stops the
+# running stage instead (whichever script started it).
 launch() {
     local name=$1; shift
     local pidfile=$WORK/logs/running.pid
+    if [ "$STOP" = 1 ]; then
+        stop_stage
+        return
+    fi
+    if [ -f "$PERSIST/logs/setup.pid" ] && kill -0 "$(cat "$PERSIST/logs/setup.pid")" 2>/dev/null; then
+        echo "ERROR: setup.sh is still running; wait for \"### setup finished\" in $PERSIST/logs/setup.log" >&2
+        return 1
+    fi
+    command -v julia >/dev/null || { echo "ERROR: julia not found; run setup.sh first" >&2; return 1; }
     if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
         echo "ERROR: a stage is still running in $WORK (pid $(cat "$pidfile")); see: bash $DEMO_DIR/status.sh" >&2
         return 1
