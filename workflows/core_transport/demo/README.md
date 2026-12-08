@@ -116,16 +116,16 @@ Set them in front of a script, for example `N_WORKERS=12 bash run.sh`. Any furth
 | `N_FETCH` | 4 | simultaneous downloads |
 | `ENSEMBLE` | 0 | sampled runs per slice in `uq` (0 = off, else at least 3) |
 | `FOREGROUND` | 0 | 1 = wait for the stage and print its output |
-| `STOP` | 0 | 1 = stop the stage running in `WORK`, with all its processes, instead of starting one |
+| `STOP` | 0 | 1 = stop the stage running in `WORK` (any of them), with all its processes, instead of starting one |
 
 A small test on two slices, in a separate work folder:
 `WORK=/home/jovyan/work/_User-Persistent-Storage_CephBlock_/WORK_MAST_DEMO bash run.sh --shots 23394,23600`.
 
 ## If something stops
 
-To stop a stage yourself: `STOP=1 bash run.sh` (or `uq.sh`, `analyze.sh`: any of them stops whatever runs in
-`WORK`). It stops the stage, its Julia workers and the downloads, and removes the unfinished downloads; finished
-results are kept, and rerunning the same script continues from them.
+To stop a stage yourself: `STOP=1 bash run.sh` (`uq.sh` or `analyze.sh` work the same: any of them stops the stage
+that is running in `WORK`, and says which one it was). It stops the stage, its Julia workers and the downloads, and
+removes the unfinished downloads; finished results are kept, and rerunning the same script continues from them.
 
 - Rerun the same script with the same `WORK`. `fetch` and `prepare` skip finished slices, and `run` and `uq` use
   `--resume`, so only the missing cases are redone.

@@ -24,31 +24,35 @@ descendants() {
     for c in $(pgrep -P "$1" || true); do echo "$c"; descendants "$c"; done
 }
 
-# stop_stage: stop the stage running in $WORK with all its processes, and remove the unfinished downloads. Finished
-# results are kept; rerunning the same script continues from them.
+# stop_stage: stop the stage running in $WORK (run, uq or analyze, whichever script started it) with all its processes,
+# and remove the unfinished downloads. Finished results are kept; rerunning the same script continues from them.
 stop_stage() {
-    local pidfile=$WORK/logs/running.pid pid pids i
+    local pidfile=$WORK/logs/running.pid pid pids i running
     if ! { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }; then
         echo "nothing is running in $WORK"
-    else
+        rm -f "$pidfile" "$WORK/logs/running.name"
+        return 0
+    fi
+    running=$(cat "$WORK/logs/running.name" 2>/dev/null || echo stage)
+    {
         pid=$(cat "$pidfile")
         pids="$pid $(descendants "$pid")"        # collected first: once the main process is gone they are orphans
-        echo "### stopping pid $pid and $(($(echo $pids | wc -w) - 1)) child process(es)"
+        echo "### stopping $running: pid $pid and $(($(echo $pids | wc -w) - 1)) child process(es)"
         kill $pids 2>/dev/null || true
         for i in $(seq 30); do                  # up to 30 s to exit, then forced
             kill -0 $pids 2>/dev/null || break
             sleep 1
         done
         kill -9 $pids 2>/dev/null || true
-    fi
-    rm -f "$pidfile"
+    }
+    rm -f "$pidfile" "$WORK/logs/running.name"
     rm -rf "$WORK"/raw/jl_*                       # unfinished downloads of the fetch stage
-    echo "### stopped; finished results are kept. Rerun the same script to continue."
+    echo "### $running stopped; finished results are kept. Rerun bash $running.sh to continue."
 }
 
 # launch NAME ARGS...: run.jl with ARGS, in the background with a log in $WORK/logs (or in the foreground with
 # FOREGROUND=1). Refuses to start when a launch of the same work folder is still running. With STOP=1 it stops the
-# running stage instead (whichever script started it).
+# running stage instead, whichever it is.
 launch() {
     local name=$1; shift
     local pidfile=$WORK/logs/running.pid
@@ -65,6 +69,7 @@ launch() {
         echo "ERROR: a stage is still running in $WORK (pid $(cat "$pidfile")); see: bash $DEMO_DIR/status.sh" >&2
         return 1
     fi
+    echo "$name" > "$WORK/logs/running.name"
     local log=$WORK/logs/${name}_$(date +%Y%m%d_%H%M%S).log
     ln -sf "$log" "$WORK/logs/${name}_latest.log"
     cd "$WORKFLOW_DIR"
@@ -75,7 +80,7 @@ launch() {
     if [ "$FOREGROUND" = 1 ]; then
         echo $$ > "$pidfile"
         "${cmd[@]}" 2>&1 | tee -a "$log"
-        rm -f "$pidfile"
+        rm -f "$pidfile" "$WORK/logs/running.name"
     else
         nohup "${cmd[@]}" >> "$log" 2>&1 &
         echo $! > "$pidfile"

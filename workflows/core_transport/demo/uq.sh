@@ -4,6 +4,7 @@
 # slice as a check of the linear band; it multiplies the run time.
 #
 #   bash uq.sh
+#   STOP=1 bash uq.sh                     # stop the running stage (finished slices are kept; rerun to continue)
 #
 # Further arguments go to run.jl. Settings: see common.sh.
 source "$(dirname "${BASH_SOURCE[0]:-$0}")/common.sh"

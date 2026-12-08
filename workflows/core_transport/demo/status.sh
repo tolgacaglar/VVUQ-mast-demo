@@ -13,7 +13,7 @@ if [ -f "$setup_pid" ] && kill -0 "$(cat "$setup_pid")" 2>/dev/null; then
 fi
 pidfile=$WORK/logs/running.pid
 if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
-    echo "running: pid $(cat "$pidfile"), $(pgrep -c julia || true) julia process(es), $(pgrep -fc build_mast_raw || true) fetch(es)"
+    echo "running: $(cat "$WORK/logs/running.name" 2>/dev/null || echo stage) (pid $(cat "$pidfile")), $(pgrep -c julia || true) julia process(es), $(pgrep -fc build_mast_raw || true) fetch(es)"
 else
     echo "running: nothing"
 fi
