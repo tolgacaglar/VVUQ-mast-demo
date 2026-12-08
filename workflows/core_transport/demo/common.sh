@@ -11,7 +11,7 @@ WORK=${WORK:-$PERSIST/WORK_MAST}                                  # --workdir
 LIST=${LIST:-lists/mast_100.txt}
 REFERENCE=${REFERENCE:-reference/mast_reference_metrics.csv}
 N_WORKERS=${N_WORKERS:-24}                                        # worker processes of the run and uq stages
-N_FETCH=${N_FETCH:-4}                                             # simultaneous fetches
+N_FETCH=${N_FETCH:-24}                                            # simultaneous fetches
 ENSEMBLE=${ENSEMBLE:-0}                                           # uq stage: sampled runs per slice (0 = off, else >= 3)
 FOREGROUND=${FOREGROUND:-0}                                       # 1 = wait for the stage and print its output
 STOP=${STOP:-0}                                                   # 1 = stop the stage running in $WORK instead

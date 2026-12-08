@@ -27,8 +27,8 @@ $PERSIST/
 
 ## What it needs
 
-- A Linux container with `bash`, `curl`, `git`, `python` (3, with `pip`) and a Jupyter installation, and
-  access to the internet (Julia, the Julia registries and packages, the FAIR MAST archive).
+- A Linux container with `bash`, `curl`, `git`, `python` (3, with `pip`) and JupyterLab (the platform provides it),
+  and access to the internet (Julia, the Julia registries and packages, the FAIR MAST archive).
 - Julia 1.11 or newer and FUSE 1.2 or newer; `setup.sh` installs them.
 - 32 CPUs and 128 GB of memory: a full run with the default 24 workers used about 80 GB. The `run` and `uq` stages
   use `N_WORKERS` worker processes; with less memory, lower `N_WORKERS` (memory use: `free -g` or `ps -C julia -o rss`).
@@ -91,16 +91,10 @@ it rewrites that folder. It can run without step 3; the uncertainty figures are 
 
 ### 5. Open the notebook
 
-```bash
-jupyter lab --no-browser --ip 0.0.0.0 --port 8888
-```
-
-Open `mast_demo.ipynb` and run it from top to bottom (the container needs the port published, for example
-`-p 8888:8888`). It reads `$PERSIST/WORK_MAST`; it needs only python with pandas and matplotlib (`setup.sh` installs
-them when the image lacks them), not Julia. After a restart of the container nothing has to be run again: the results
-are on the persistent volume.
-
-For a copy that opens without Jupyter: `jupyter nbconvert --to html --execute mast_demo.ipynb`.
+In the JupyterLab of the workspace, open `mast_demo.ipynb` from this folder and run all cells. It reads
+`$PERSIST/WORK_MAST`; it needs only python with pandas and matplotlib (`setup.sh` installs them when the image lacks
+them), not Julia. After a restart of the container nothing has to be run again: the results are on the persistent
+volume.
 
 ## Options
 
@@ -113,7 +107,7 @@ Set them in front of a script, for example `N_WORKERS=12 bash run.sh`. Any furth
 | `WORK` | `$PERSIST/WORK_MAST` | work folder of the run |
 | `LIST`, `REFERENCE` | `lists/mast_100.txt`, `reference/mast_reference_metrics.csv` | slice list and reference errors (relative to `workflows/core_transport`) |
 | `N_WORKERS` | 24 | worker processes of `run` and `uq` |
-| `N_FETCH` | 4 | simultaneous downloads |
+| `N_FETCH` | 24 | simultaneous downloads |
 | `ENSEMBLE` | 0 | sampled runs per slice in `uq` (0 = off, else at least 3) |
 | `FOREGROUND` | 0 | 1 = wait for the stage and print its output |
 | `STOP` | 0 | 1 = stop the stage running in `WORK` (any of them), with all its processes, instead of starting one |
