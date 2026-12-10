@@ -12,6 +12,9 @@ docs/src/provenance.md
 # DIII-D lists and reference results: restricted data, kept in the FDP origin (local copies are not committed)
 workflows/*/lists/d3d_*
 workflows/*/reference/d3d_*
+# the DIII-D demo (scripts and notebook): the notebook shows measured DIII-D data when it runs, so the whole folder
+# stays in the workspace, never in the repository
+workflows/core_transport/d3d_demo/
 
 .ipynb_checkpoints/
 .env
